@@ -50,6 +50,23 @@ export type {
   PlanAttachmentBytes,
 } from "./db/types";
 
+// Assessment report file helpers (e.g. the Vineland-3 report, stored in Postgres)
+export {
+  MAX_ASSESSMENT_ATTACHMENTS,
+  listAssessmentAttachments,
+  countAssessmentAttachments,
+  startAssessmentAttachment,
+  appendAssessmentAttachmentChunk,
+  completeAssessmentAttachment,
+  getAssessmentAttachmentBytes,
+  auditAssessmentAttachmentDownload,
+  deleteAssessmentAttachment,
+} from "./db/assessment-attachments";
+export type {
+  AssessmentAttachment,
+  AssessmentAttachmentBytes,
+} from "./db/types";
+
 // Practice (tenant) helpers
 export {
   getActiveMembership,

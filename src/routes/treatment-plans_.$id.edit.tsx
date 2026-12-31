@@ -8,6 +8,7 @@ import {
 } from "~/server/treatment-plans";
 import { getClientFn } from "~/server/clients";
 import { getAssessmentFn } from "~/server/assessments";
+import { vinelandOutcomesLines } from "~/lib/vineland";
 import type { TreatmentPlan, Client, Assessment } from "~/db/types";
 import {
   CPT_CODES,
@@ -373,6 +374,9 @@ function TreatmentPlanEditPage() {
         if (c.eesa && typeof c.eesa === "object") {
           const e = c.eesa as Record<string, unknown>;
           summary += `EESA Total: ${e.overallTotal ?? "—"}\n`;
+        }
+        if (c.vineland && typeof c.vineland === "object") {
+          summary += vinelandOutcomesLines(c.vineland);
         }
         setForm((f) => ({ ...f, assessment_outcomes: summary }));
       }
