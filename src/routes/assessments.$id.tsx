@@ -11,6 +11,8 @@ import {
   hasAllSignaturesFn,
 } from "~/server/signatures";
 import { SignaturePad } from "~/components/SignaturePad";
+import { VinelandScoreSheet } from "~/components/VinelandScoreSheet";
+import { AssessmentReportUpload } from "~/components/AssessmentReportUpload";
 
 export const Route = createFileRoute("/assessments/$id")({
   component: AssessmentDetailPage,
@@ -215,6 +217,8 @@ function AssessmentDetailPage() {
 
   const canEdit =
     assessment.status === "draft" || assessment.status === "in_progress";
+  const isVBMAPP = assessment.tool_name === "VB-MAPP";
+  const isVineland = assessment.tool_name === "Vineland-3";
 
   // Signature state
   const [signatures, setSignatures] = useState<
@@ -347,7 +351,7 @@ function AssessmentDetailPage() {
             </div>
           </div>
           <div className="flex flex-wrap gap-2">
-            {canEdit && (
+            {canEdit && isVBMAPP && (
               <Link
                 to="/assessments/$id/vb-mapp"
                 params={{ id: assessment.id }}
@@ -368,6 +372,27 @@ function AssessmentDetailPage() {
                 </svg>
                 Edit
               </Link>
+            )}
+            {canEdit && isVineland && (
+              <a
+                href="#vineland-score-sheet"
+                className="inline-flex items-center gap-1.5 rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 transition-colors"
+              >
+                <svg
+                  className="h-4 w-4"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                  strokeWidth={2}
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L10.582 16.07a4.5 4.5 0 0 1-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 0 1 1.13-1.897l8.932-8.931Zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0 1 15.75 21H5.25A2.25 2.25 0 0 1 3 18.75V8.25A2.25 2.25 0 0 1 5.25 6H10"
+                  />
+                </svg>
+                Edit Scores
+              </a>
             )}
             <button
               type="button"
@@ -416,7 +441,9 @@ function AssessmentDetailPage() {
         </div>
       </div>
 
-      {scoring ? (
+      {isVineland ? (
+        <VinelandScoreSheet assessment={assessment} onSaved={setAssessment} />
+      ) : scoring ? (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 mb-6">
           {milestonesOverall !== undefined && milestonesMax !== undefined && (
             <div
@@ -493,7 +520,7 @@ function AssessmentDetailPage() {
               ? "This assessment has not been scored yet."
               : "No score data available."}
           </p>
-          {canEdit && (
+          {canEdit && isVBMAPP && (
             <Link
               to="/assessments/$id/vb-mapp"
               params={{ id: assessment.id }}
@@ -502,6 +529,15 @@ function AssessmentDetailPage() {
               Start Scoring
             </Link>
           )}
+        </div>
+      )}
+
+      {isVineland && (
+        <div className="rounded-lg bg-white p-6 shadow ring-1 ring-black/5 mb-6">
+          <h2 className="text-sm font-semibold text-gray-900 mb-2">
+            Assessment Report
+          </h2>
+          <AssessmentReportUpload assessmentId={assessment.id} canEdit />
         </div>
       )}
 

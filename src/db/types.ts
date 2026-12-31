@@ -27,7 +27,13 @@ export interface Client {
   updated_at: string;
 }
 
-export type AssessmentTool = "VB-MAPP" | "ABLLS-R" | "AFLS" | "PEAK" | "Other";
+export type AssessmentTool =
+  | "VB-MAPP"
+  | "ABLLS-R"
+  | "Vineland-3"
+  | "AFLS"
+  | "PEAK"
+  | "Other";
 export type AssessmentStatus = "draft" | "in_progress" | "completed";
 
 export interface Assessment {
@@ -180,6 +186,22 @@ export interface PlanAttachment {
 
 /** An attachment together with its bytes, base64-encoded by Postgres. */
 export interface PlanAttachmentBytes extends PlanAttachment {
+  data_base64: string;
+}
+
+/** A report file uploaded against an assessment (e.g. the Vineland-3 report). */
+export interface AssessmentAttachment {
+  id: string;
+  assessment_id: string;
+  filename: string;
+  mime_type: string;
+  byte_size: number;
+  created_at: string;
+  uploaded_by_name: string | null;
+}
+
+/** An assessment attachment together with its bytes, base64-encoded by Postgres. */
+export interface AssessmentAttachmentBytes extends AssessmentAttachment {
   data_base64: string;
 }
 

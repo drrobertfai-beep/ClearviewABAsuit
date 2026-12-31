@@ -15,7 +15,18 @@ import {
 } from "~/db";
 import type { Assessment, AssessmentStatus } from "~/db/types";
 import { computeVBMAPPScoring } from "~/lib/vbmapp-scoring";
+import { computeVinelandScoring } from "~/lib/vineland";
 import { requirePracticeRole, requireSession } from "~/server/auth-guard";
+
+/** Every tool_name the assessments table accepts. */
+const ALLOWED_TOOLS: Assessment["tool_name"][] = [
+  "VB-MAPP",
+  "ABLLS-R",
+  "Vineland-3",
+  "AFLS",
+  "PEAK",
+  "Other",
+];
 
 // ---------------------------------------------------------------------------
 // List assessments (with optional filters)
@@ -75,6 +86,9 @@ export const createAssessmentFn = createServerFn({ method: "POST" })
       "admin",
       "clinician",
     ]);
+    if (!ALLOWED_TOOLS.includes(data.toolName as Assessment["tool_name"])) {
+      throw new Error("That assessment tool is not supported.");
+    }
     const assessment = await createAssessment(
       practiceId,
       {
@@ -114,13 +128,25 @@ export const updateAssessmentFn = createServerFn({ method: "POST" })
       "admin",
       "clinician",
     ]);
+    const existing = await getAssessment(practiceId, data.id);
+    if (!existing) {
+      throw new Error("Assessment not found");
+    }
     const patch: Record<string, unknown> = {};
 
     if (data.data.raw_scores !== undefined) {
-      // Compute summary scoring server-side if raw_scores is provided
-      const computed = computeVBMAPPScoring(data.data.raw_scores);
+      // Compute summary scoring server-side, by tool. VB-MAPP and Vineland-3
+      // each have their own scoring shape; other tools store raw scores as-is.
+      let computed: Record<string, unknown> | null = null;
+      if (existing.tool_name === "Vineland-3") {
+        computed = computeVinelandScoring(data.data.raw_scores);
+      } else if (existing.tool_name === "VB-MAPP") {
+        computed = computeVBMAPPScoring(data.data.raw_scores);
+      }
       // Store the original raw_scores (with individual items) — computed summary is merged in
-      patch.raw_scores = { ...data.data.raw_scores, _computed: computed };
+      patch.raw_scores = computed
+        ? { ...data.data.raw_scores, _computed: computed }
+        : data.data.raw_scores;
     }
     if (data.data.status !== undefined) {
       patch.status = data.data.status;

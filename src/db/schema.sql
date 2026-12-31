@@ -135,7 +135,7 @@ CREATE INDEX IF NOT EXISTS idx_practice_invites_email ON practice_invites (lower
 CREATE TABLE IF NOT EXISTS assessments (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     client_id UUID NOT NULL REFERENCES clients(id) ON DELETE CASCADE,
-    tool_name TEXT NOT NULL CHECK (tool_name IN ('VB-MAPP', 'ABLLS-R', 'AFLS', 'PEAK', 'Other')),
+    tool_name TEXT NOT NULL CHECK (tool_name IN ('VB-MAPP', 'ABLLS-R', 'Vineland-3', 'AFLS', 'PEAK', 'Other')),
     tool_version TEXT,
     assessment_date DATE NOT NULL,
     assessor_name TEXT NOT NULL,
@@ -150,6 +150,12 @@ CREATE INDEX IF NOT EXISTS idx_assessments_client_id ON assessments (client_id);
 CREATE INDEX IF NOT EXISTS idx_assessments_status ON assessments (status);
 CREATE INDEX IF NOT EXISTS idx_assessments_tool_name ON assessments (tool_name);
 CREATE INDEX IF NOT EXISTS idx_assessments_date ON assessments (assessment_date);
+
+-- Existing databases: the tool check predates Vineland-3. Recreate it in place
+-- with the widened list so an existing table accepts the third assessment path.
+ALTER TABLE assessments DROP CONSTRAINT IF EXISTS assessments_tool_name_check;
+ALTER TABLE assessments ADD CONSTRAINT assessments_tool_name_check
+    CHECK (tool_name IN ('VB-MAPP', 'ABLLS-R', 'Vineland-3', 'AFLS', 'PEAK', 'Other'));
 
 -- ============================================================================
 -- TREATMENT PLANS
@@ -404,6 +410,33 @@ CREATE INDEX IF NOT EXISTS idx_plan_attachments_practice_id ON plan_attachments 
 ALTER TABLE plan_attachments ENABLE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS plan_attachments_all_access ON plan_attachments;
 CREATE POLICY plan_attachments_all_access ON plan_attachments FOR ALL USING (true);
+
+-- ============================================================================
+-- ASSESSMENT REPORT FILES (Vineland-3 report upload)
+-- ============================================================================
+-- Same storage rules as plan_attachments: bytes in Postgres, no public URL, the
+-- only read path is GET /api/assessment-attachments?id=… behind the session and
+-- scoped to the caller's practice. Uploads arrive in chunks, so `completed_at`
+-- is NULL until the last chunk lands and every read filters on it.
+CREATE TABLE IF NOT EXISTS assessment_attachments (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    practice_id UUID NOT NULL REFERENCES practices(id) ON DELETE CASCADE,
+    assessment_id UUID NOT NULL REFERENCES assessments(id) ON DELETE CASCADE,
+    filename TEXT NOT NULL,
+    mime_type TEXT NOT NULL,
+    byte_size INTEGER NOT NULL DEFAULT 0,
+    data BYTEA NOT NULL DEFAULT ''::bytea,
+    uploaded_by UUID REFERENCES users(id) ON DELETE SET NULL,
+    completed_at TIMESTAMPTZ,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_assessment_attachments_assessment_id ON assessment_attachments (assessment_id);
+CREATE INDEX IF NOT EXISTS idx_assessment_attachments_practice_id ON assessment_attachments (practice_id);
+
+ALTER TABLE assessment_attachments ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS assessment_attachments_all_access ON assessment_attachments;
+CREATE POLICY assessment_attachments_all_access ON assessment_attachments FOR ALL USING (true);
 
 -- Existing databases: the action check predates READ, which attachment downloads
 -- write. Widen it in place so the audit trail can record a view as well as a change.

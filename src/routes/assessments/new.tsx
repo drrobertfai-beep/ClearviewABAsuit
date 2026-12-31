@@ -57,6 +57,11 @@ function NewAssessmentPage() {
         "VB-MAPP — Verbal Behavior Milestones Assessment and Placement Program",
     },
     {
+      value: "Vineland-3",
+      label:
+        "Vineland-3 — Vineland Adaptive Behavior Scales, Third Edition",
+    },
+    {
       value: "ABLLS-R",
       label:
         "ABLLS-R — Assessment of Basic Language and Learning Skills – Revised",
@@ -83,7 +88,9 @@ function NewAssessmentPage() {
         },
       });
 
-      // Redirect to the form based on tool
+      // Redirect to the form based on tool. VB-MAPP has its own form route;
+      // Vineland-3's score sheet lives on the assessment detail page, as do
+      // the other tools' summaries.
       if (selectedTool === "VB-MAPP") {
         navigate({
           to: "/assessments/$id/vb-mapp",

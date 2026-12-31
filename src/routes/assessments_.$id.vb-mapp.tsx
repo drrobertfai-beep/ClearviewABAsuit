@@ -245,7 +245,31 @@ function VBMAPPFormPage() {
     }
   }, [assessment, scores, progress.scored, navigate]);
 
+  // A non-VB-MAPP assessment has no VB-MAPP form — send it to its own page.
+  useEffect(() => {
+    if (assessment && assessment.tool_name !== "VB-MAPP") {
+      navigate({ to: "/assessments/$id", params: { id: assessment.id } });
+    }
+  }, [assessment, navigate]);
+
   const readOnly = assessment?.status === "completed";
+
+  if (assessment && assessment.tool_name !== "VB-MAPP") {
+    return (
+      <div className="mx-auto max-w-5xl px-4 py-6 sm:px-6 lg:px-8">
+        <div className="py-12 text-center text-sm text-gray-500">
+          This assessment is a {assessment.tool_name}, not a VB-MAPP.{" "}
+          <Link
+            to="/assessments/$id"
+            params={{ id: assessment.id }}
+            className="font-medium text-indigo-600 hover:text-indigo-800"
+          >
+            Open the assessment
+          </Link>
+        </div>
+      </div>
+    );
+  }
 
   if (loading) {
     return (

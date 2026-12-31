@@ -668,6 +668,21 @@ function TreatmentPlanDetailPage() {
                           value={`${(c.eesa as Record<string, unknown>).overallTotal ?? "—"}`}
                         />
                       )}
+                      {c.vineland && (
+                        <>
+                          <KV
+                            label="Adaptive Behavior Composite"
+                            value={`${(c.vineland as Record<string, unknown>).abc ?? "—"}`}
+                          />
+                          {typeof (c.vineland as Record<string, unknown>)
+                            .percentile === "number" && (
+                            <KV
+                              label="Percentile"
+                              value={`${(c.vineland as Record<string, unknown>).percentile}th`}
+                            />
+                          )}
+                        </>
+                      )}
                     </div>
                   );
                 })()}
